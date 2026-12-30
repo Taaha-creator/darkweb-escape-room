@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b0a">
+  <meta name="description" content="Spot the scam. Protect your data. Escape the Darkweb. A free cybersecurity awareness game.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23070b0a'/%3E%3Cpath d='M32 8 52 16v14c0 13-9 22-20 27C21 52 12 43 12 30V16z' fill='none' stroke='%2381ff9a' stroke-width='4'/%3E%3Cpath d='m23 32 6 6 13-14' fill='none' stroke='%23d3ff6a' stroke-width='4'/%3E%3C/svg%3E">
+  <title>Darkweb Escape Room</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b0a;
+      --panel: rgba(13, 22, 19, .91);
+      --panel-soft: #101a16;
+      --green: #81ff9a;
+      --green-dim: #3bc967;
+      --lime: #d3ff6a;
+      --yellow: #ffd166;
+      --red: #ff657a;
+      --text: #e8f4eb;
+      --muted: #91a59a;
+      --line: rgba(129, 255, 154, .19);
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--text);
+      font-family: var(--sans);
+      background:
+        radial-gradient(ellipse at 50% 20%, rgba(19, 84, 48, .18), transparent 55%),
+        linear-gradient(rgba(7, 11, 10, .45), rgba(7, 11, 10, .95)),
+        repeating-linear-gradient(0deg, transparent 0 49px, rgba(89, 255, 130, .09) 50px, transparent 51px),
+        repeating-linear-gradient(90deg, transparent 0 49px, rgba(89, 255, 130, .09) 50px, transparent 51px),
+        var(--bg);
+    }
+    body::before {
+      position: fixed;
+      z-index: 0;
+      pointer-events: none;
+      content: "";
+      inset: 0;
+      opacity: .14;
+      background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.025) 4px);
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+    .binary-rain {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: .2;
+      mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+    }
+    .binary-column {
+      position: absolute;
+      top: -50%;
+      color: var(--green);
+      font: 13px/1.45 var(--mono);
+      white-space: pre;
+      text-shadow: 0 0 10px rgba(129, 255, 154, .6);
+      animation: fall linear infinite;
+    }
+    @keyframes fall { to { transform: translateY(180vh); } }
+    @keyframes pulse { 50% { opacity: .55; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .app { position: relative; z-index: 1; width: min(100% - 36px, 1040px); min-height: 100vh; margin: auto; display: flex; flex-direction: column; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font: 700 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+    .brand-icon { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--green-dim); color: var(--green); box-shadow: 0 0 16px rgba(59,201,103,.17); }
+    .system-state { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 11px var(--mono); letter-spacing: .08em; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.8s infinite; }
+    main { flex: 1; display: grid; place-items: center; padding: 44px 0 56px; }
+    .screen { display: none; width: 100%; animation: rise .35s ease both; }
+    .screen.active { display: block; }
+    .hero { max-width: 760px; margin: 0 auto; text-align: center; }
+    .eyebrow { color: var(--green); font: 700 11px var(--mono); letter-spacing: .22em; text-transform: uppercase; }
+    h1 { margin: 18px 0 16px; color: #f0fff2; font-size: clamp(42px, 8vw, 82px); line-height: .98; letter-spacing: -.065em; text-shadow: 0 0 28px rgba(129,255,154,.18); }
+    h1 span { display: block; color: var(--green); }
+    .lede { max-width: 590px; margin: 0 auto; color: #aec1b4; font-size: clamp(15px, 2vw, 18px); line-height: 1.7; }
+    .hero-actions { display: grid; max-width: 420px; gap: 11px; margin: 32px auto 0; }
+    .btn { display: inline-flex; min-height: 50px; align-items: center; justify-content: center; gap: 10px; padding: 13px 20px; border: 1px solid var(--line); border-radius: 5px; background: rgba(16, 26, 22, .88); color: var(--text); cursor: pointer; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease; }
+    .btn:hover { transform: translateY(-2px); border-color: var(--green); box-shadow: 0 0 20px rgba(129,255,154,.12); }
+    .btn-primary { border-color: var(--green); background: var(--green); color: #07130a; box-shadow: 0 0 24px rgba(129,255,154,.18); }
+    .btn-primary:hover { background: #a5ffb2; box-shadow: 0 0 30px rgba(129,255,154,.3); }
+    .btn-yellow { border-color: rgba(255,209,102,.6); color: var(--yellow); }
+    .btn-quiet { min-height: 38px; padding: 8px 12px; color: var(--muted); font-size: 12px; }
+    .button-icon { font-size: 18px; line-height: 1; }
+    .home-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 24px; margin-top: 30px; color: var(--muted); font: 11px var(--mono); letter-spacing: .05em; }
+    .home-meta span::before { content: "◆"; margin-right: 8px; color: var(--green-dim); font-size: 8px; }
+    .panel { width: min(100%, 720px); margin: 0 auto; padding: clamp(22px, 5vw, 42px); border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 24px 80px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.025); backdrop-filter: blur(12px); }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+    .panel-heading h2 { margin: 8px 0 0; font-size: clamp(25px, 5vw, 38px); letter-spacing: -.04em; }
+    .panel-copy { max-width: 520px; color: var(--muted); line-height: 1.65; }
+    .mode-list { display: grid; gap: 12px; margin-top: 24px; }
+    .mode-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 18px 20px; text-align: left; }
+    .mode-card:hover { background: rgba(20,40,28,.9); }
+    .mode-name { display: block; color: var(--text); font-size: 17px; }
+    .mode-detail { display: block; margin-top: 5px; color: var(--muted); font: 11px var(--mono); }
+    .mode-tag { color: var(--green); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; white-space: nowrap; }
+    .back-row { margin-top: 20px; }
+    .terminal-label { color: var(--green); font: 11px var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .how-list { display: grid; gap: 13px; margin: 26px 0 30px; padding: 0; list-style: none; }
+    .how-list li { display: grid; grid-template-columns: 35px 1fr; gap: 12px; align-items: start; color: #c4d2c8; line-height: 1.6; }
+    .step-num { color: var(--yellow); font: 700 12px var(--mono); }
+    .score-table { width: 100%; border-collapse: collapse; margin: 18px 0 28px; }
+    .score-table th, .score-table td { padding: 16px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+    .score-table th { color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+    .score-table td:last-child, .score-table th:last-child { text-align: right; }
+    .score-value { color: var(--green); font: 700 18px var(--mono); }
+    .game-panel { width: min(100%, 760px); }
+    .game-topline { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+    .score-pill { padding: 8px 11px; border: 1px solid rgba(255,209,102,.32); border-radius: 4px; color: var(--yellow); font: 700 12px var(--mono); }
+    .progress-track { height: 5px; overflow: hidden; border-radius: 6px; background: #1d2b24; }
+    .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--green-dim), var(--lime)); box-shadow: 0 0 12px rgba(129,255,154,.5); transition: width .3s ease; }
+    .question-kicker { margin: 26px 0 10px; color: var(--green); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .14em; }
+    .question-text { margin: 0 0 20px; font-size: clamp(22px, 4vw, 31px); line-height: 1.3; letter-spacing: -.03em; }
+    .scenario { margin: 0 0 23px; padding: 17px 18px; border-left: 2px solid var(--yellow); background: rgba(255,209,102,.055); color: #d6dacd; line-height: 1.7; }
+    .answers { display: grid; gap: 10px; }
+    .answer-btn { width: 100%; justify-content: flex-start; text-align: left; font-weight: 500; line-height: 1.45; }
+    .answer-letter { display: grid; flex: 0 0 27px; width: 27px; height: 27px; place-items: center; border: 1px solid var(--line); border-radius: 3px; color: var(--green); font: 12px var(--mono); }
+    .answer-btn.correct { border-color: var(--green); background: rgba(58,180,91,.12); color: var(--green); }
+    .answer-btn.wrong { border-color: rgba(255,101,122,.65); background: rgba(255,101,122,.08); color: #ff9aa8; }
+    .answer-btn:disabled { cursor: default; transform: none; }
+    .answer-btn:disabled:not(.correct):not(.wrong) { opacity: .55; }
+    .feedback { display: none; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 5px; background: rgba(129,255,154,.055); animation: rise .25s ease both; }
+    .feedback.show { display: block; }
+    .feedback-title { margin-bottom: 6px; color: var(--green); font: 700 12px var(--mono); text-transform: uppercase; }
+    .feedback-title.incorrect { color: var(--red); }
+    .feedback p { margin: 0; color: #bfcec3; line-height: 1.6; }
+    .feedback-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .result-mark { display: grid; width: 76px; height: 76px; place-items: center; margin: 4px auto 22px; border: 1px solid var(--green-dim); border-radius: 50%; color: var(--green); font-size: 31px; box-shadow: 0 0 30px rgba(129,255,154,.14); }
+    .result-title { margin: 0; text-align: center; font-size: clamp(32px, 7vw, 52px); letter-spacing: -.05em; }
+    .result-copy { margin: 12px 0 24px; color: var(--muted); text-align: center; line-height: 1.7; }
+    .final-score { margin: 22px 0; color: var(--yellow); text-align: center; font: 700 clamp(38px, 9vw, 64px) var(--mono); text-shadow: 0 0 24px rgba(255,209,102,.15); }
+    .result-actions { display: grid; max-width: 390px; gap: 10px; margin: auto; }
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 18px 0 22px; border-top: 1px solid var(--line); color: #71847a; font: 10px var(--mono); }
+    .credits { text-align: right; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 560px) {
+      .app { width: min(100% - 24px, 1040px); }
+      .topbar { padding: 16px 0; }
+      .system-state { font-size: 9px; }
+      main { padding: 30px 0 36px; }
+      .footer { align-items: flex-start; font-size: 9px; }
+      .mode-card { padding: 15px; }
+      .game-topline { font-size: 9px; }
+      .panel { border-radius: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .binary-rain { opacity: .08; }
+    }
+  </style>
+</head>
+<body>
+  <div class="binary-rain" id="binaryRain" aria-hidden="true"></div>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="#" id="brandHome" aria-label="Darkweb Escape Room home">
+        <span class="brand-icon" aria-hidden="true">⌘</span> NET.SEC / TRAINING
+      </a>
+      <div class="system-state"><span class="live-dot" aria-hidden="true"></span> SIMULATION ONLINE</div>
+    </header>
+
+    <main>
+      <section class="screen active" id="homeScreen" aria-labelledby="homeTitle">
+        <div class="hero">
+          <div class="eyebrow">[ SECURITY AWARENESS SIMULATOR ]</div>
+          <h1 id="homeTitle">Darkweb <span>Escape Room</span></h1>
+          <p class="lede">The traps are real. The stakes are simulated. Read the signals, outsmart the scammers, and make it back to the safe side of the web.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="playButton"><span class="button-icon" aria-hidden="true">▶</span> Play Game</button>
+            <button class="btn" data-screen="scoresScreen"><span class="button-icon" aria-hidden="true">▤</span> High Scores</button>
+            <button class="btn" data-screen="howScreen"><span class="button-icon" aria-hidden="true">?</span> How to Play</button>
+            <button class="btn btn-quiet" id="soundToggle" aria-pressed="true"><span id="soundIcon" aria-hidden="true">♫</span> Sound: ON</button>
+          </div>
+          <div class="home-meta"><span>15 SCENARIOS</span><span>3 DIFFICULTY LEVELS</span><span>NO DATA LEAVES YOUR DEVICE</span></div>
+        </div>
+      </section>
+
+      <section class="screen" id="modeScreen" aria-labelledby="modeTitle">
+        <div class="panel">
+          <div class="panel-heading">
+            <div><div class="terminal-label">[ SELECT YOUR PATH ]</div><h2 id="modeTitle">Choose a difficulty</h2></div>
+          </div>
+          <p class="panel-copy">Each level has five unique scenarios. Every correct call earns one point. Can you spot them all?</p>
+          <div class="mode-list">
+            <button class="btn mode-card" data-mode="easy"><span><span class="mode-name">Easy Mode</span><span class="mode-detail">5 QUESTIONS · FOUNDATIONAL THREATS</span></span><span class="mode-tag">01 / BEGINNER</span></button>
+            <button class="btn mode-card" data-mode="medium"><span><span class="mode-name">Medium Mode</span><span class="mode-detail">5 QUESTIONS · EVERYDAY TRAPS</span></span><span class="mode-tag">02 / INTERMEDIATE</span></button>
+            <button class="btn mode-card" data-mode="hard"><span><span class="mode-name">Hard Mode</span><span class="mode-detail">5 QUESTIONS · ADVANCED ATTACKS</span></span><span class="mode-tag">03 / ADVANCED</span></button>
+          </div>
+          <div class="back-row"><button class="btn btn-quiet" data-screen="homeScreen">← Back home</button></div>
+        </div>
+      </section>
+
+      <section class="screen" id="howScreen" aria-labelledby="howTitle">
+        <div class="panel">
+          <div class="panel-heading"><div><div class="terminal-label">[ FIELD MANUAL ]</div><h2 id="howTitle">How to play</h2></div></div>
+          <p class="panel-copy">Your inbox, phone, and browser are the front line. Make the safest move in each situation.</p>
+          <ol class="how-list">
+            <li><span class="step-num">01</span><span>Choose a difficulty. Each one contains exactly five original cybersecurity scenarios.</span></li>
+            <li><span class="step-num">02</span><span>Read the situation and choose one of the three responses. Trust the evidence, not the urgency.</span></li>
+            <li><span class="step-num">03</span><span>Earn one point for each safe choice. The explanation after every answer tells you what to look for next time.</span></li>
+            <li><span class="step-num">04</span><span>Your best score for each difficulty is saved on this device. No account or network connection needed.</span></li>
+          </ol>
+          <button class="btn btn-primary" id="howPlayButton">Choose a difficulty <span aria-hidden="true">→</span></button>
+          <div class="back-row"><button class="btn btn-quiet" data-screen="homeScreen">← Back home</button></div>
+        </div>
+      </section>
+
+      <section class="screen" id="scoresScreen" aria-labelledby="scoresTitle">
+        <div class="panel">
+          <div class="panel-heading"><div><div class="terminal-label">[ LOCAL LEADERBOARD ]</div><h2 id="scoresTitle">High scores</h2></div></div>
+          <p class="panel-copy">Your best run per difficulty, saved privately in this browser.</p>
+          <table class="score-table">
+            <thead><tr><th>Difficulty</th><th>Best score</th></tr></thead>
+            <tbody id="scoreRows"></tbody>
+          </table>
+          <button class="btn btn-primary" data-screen="modeScreen">Play a game <span aria-hidden="true">→</span></button>
+          <div class="back-row"><button class="btn btn-quiet" data-screen="homeScreen">← Back home</button></div>
+        </div>
+      </section>
+
+      <section class="screen" id="gameScreen" aria-label="Game question">
+        <div class="panel game-panel">
+          <div class="game-topline"><span id="modeLabel">EASY MODE</span><span id="questionCounter">QUESTION 1 / 5</span><span class="score-pill">SCORE <span id="scoreValue">0</span></span></div>
+          <div class="progress-track" role="progressbar" aria-label="Question progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="question-kicker" id="questionCategory">THREAT DETECTED</div>
+          <h2 class="question-text" id="questionTitle"></h2>
+          <p class="scenario" id="scenarioText"></p>
+          <div class="answers" id="answerList"></div>
+          <div class="feedback" id="feedback" aria-live="polite">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <p id="explanation"></p>
+            <div class="feedback-actions"><button class="btn btn-primary" id="nextButton">Next question →</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="resultScreen" aria-labelledby="resultTitle">
+        <div class="panel">
+          <div class="result-mark" id="resultMark" aria-hidden="true">✓</div>
+          <div class="terminal-label" style="text-align:center">[ SIMULATION COMPLETE ]</div>
+          <h2 class="result-title" id="resultTitle">Run complete</h2>
+          <p class="result-copy" id="resultCopy"></p>
+          <div class="final-score" id="finalScore">0 / 5</div>
+          <div class="result-actions" id="resultActions"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="footer"><span>STAY SHARP. STAY SAFE.</span><span class="credits">Made by Your Name · Friend's Name · ChatGPT</span></footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    const questions = {
+      easy: [
+        {
+          category: "PHONE SCAM · PRIZE FRAUD",
+          title: "A prize that costs you first",
+          scenario: "A caller says you won a new phone in a giveaway you don't remember entering. To release it, they need your card number for a small delivery fee, right now.",
+          answers: ["Pay the small fee; the prize is worth much more.", "Hang up. Never pay or share details to claim an unexpected prize.", "Give them your card number but not the security code."],
+          correct: 1,
+          explanation: "Unexpected prizes that require fees or payment details are a classic advance-fee scam. Hang up and look up the company independently if you want to check."
+        },
+        {
+          category: "OTP SCAM · ACCOUNT TAKEOVER",
+          title: "The code you didn't request",
+          scenario: "A text arrives with a one-time login code. Seconds later, someone calls claiming to be support and asks you to read the code aloud to stop a suspicious login.",
+          answers: ["Read it to them so they can secure your account.", "Ask them to prove they work for the company.", "Do not share it. End the call and check your account through its official app or site."],
+          correct: 2,
+          explanation: "A one-time code is a temporary key to your account. Real support will never need you to read it back. The caller may have initiated a login and is trying to finish it."
+        },
+        {
+          category: "PHISHING · EMAIL",
+          title: "Your package is waiting",
+          scenario: "An email says a parcel is held and asks you to verify your address through a link. The sender address is a jumble of letters and the message feels unusually urgent.",
+          answers: ["Open the link to see which parcel it is.", "Check tracking through the delivery company's official app or a site address you type yourself.", "Reply with your address and ask for more details."],
+          correct: 1,
+          explanation: "Unexpected urgency plus a strange sender are warning signs. Don't use links in suspicious messages; go to the known official app or website yourself."
+        },
+        {
+          category: "PASSWORD THEFT · FAKE LOGIN",
+          title: "A familiar login, an unfamiliar URL",
+          scenario: "A message says your photo account will be deleted unless you sign in today. The login page looks convincing, but the web address has an extra word and a misspelling.",
+          answers: ["Sign in quickly; the page has the right logo.", "Use the link but choose a new password.", "Close it. Visit the service using its official app or a saved, trusted address."],
+          correct: 2,
+          explanation: "Logos are easy to copy; the domain is the important clue. A fake login can steal any password you enter. Navigate to the real service independently."
+        },
+        {
+          category: "QR SCAM · QUISHING",
+          title: "A sticker over the meter",
+          scenario: "You scan a QR code pasted over a parking meter's printed code. A payment page opens asking for your card details and vehicle registration.",
+          answers: ["Look for an official payment app or type the city's known parking URL yourself.", "Pay quickly; the meter might expire.", "Scan it again with another phone to make sure it works."],
+          correct: 0,
+          explanation: "A replacement QR sticker can send you to a counterfeit payment page. Check for tampering and use the official app or the address printed by the city."
+        }
+      ],
+      medium: [
+        {
+          category: "FAKE SUPPORT · REMOTE ACCESS",
+          title: "The stranger who wants to help",
+          scenario: "A pop-up says your computer is infected and displays a phone number. The person who answers asks you to install a remote-access app so they can fix it.",
+          answers: ["Install it only after they explain the problem.", "Close the pop-up without calling. Use trusted security tools or official support you find yourself.", "Let them connect, but watch what they do."],
+          correct: 1,
+          explanation: "Scareware pop-ups and unsolicited support calls try to frighten you into granting device access. Close the page; contact a known support channel if you still need help."
+        },
+        {
+          category: "FAKE LINK · DELIVERY FEE",
+          title: "One character off",
+          scenario: "A friend messages you a link to a shared photo album. The short URL redirects to a sign-in page for a familiar service, but the domain ends in a different country code.",
+          answers: ["Sign in because the message came from a friend.", "Open the link in private browsing so it's safe.", "Verify with your friend through another channel and use the service's known address instead."],
+          correct: 2,
+          explanation: "A friend's account may be compromised, and short links hide their destination. Verify unusual requests separately; private browsing doesn't make a malicious site safe."
+        },
+        {
+          category: "MFA FATIGUE · PUSH BOMBING",
+          title: "Approval request after approval request",
+          scenario: "You receive several sign-in approval prompts while not logging in. A caller then says they are IT and asks you to approve one to make the alerts stop.",
+          answers: ["Approve one; the caller probably triggered them by accident.", "Deny every request, change your password through the official site, and alert your IT/security team.", "Turn off multi-factor authentication for a while."],
+          correct: 1,
+          explanation: "Repeated prompts can be an MFA fatigue attack: an attacker is trying to wear you down. Deny them, secure the account through a trusted channel, and report it."
+        },
+        {
+          category: "QR SCAM · PUBLIC WI-FI",
+          title: "Free Wi-Fi, just scan",
+          scenario: "A QR code on a café counter promises free Wi-Fi. The page asks for your email password before connecting and the staff member says everyone does it.",
+          answers: ["Enter the password you use for email.", "Use mobile data or ask staff for the network name and connect through your device settings; never enter your email password.", "Enter a made-up password to see what happens."],
+          correct: 1,
+          explanation: "A Wi-Fi login does not need your email account password. Ask staff for the network name and connect in settings. Never test a suspicious form with real credentials."
+        },
+        {
+          category: "PAYMENT SCAM · FAKE INVOICE",
+          title: "The supplier changed banks",
+          scenario: "An invoice arrives in a familiar email thread. It says the supplier's bank details changed and asks for a large payment to the new account by end of day.",
+          answers: ["Pay the new account because the thread looks legitimate.", "Reply to the email to confirm the new details.", "Pause the payment and verify the change using a known phone number or contact already on file."],
+          correct: 2,
+          explanation: "Attackers can hijack or imitate an email thread. Independently verify account changes using a trusted contact method, especially before a high-value transfer."
+        }
+      ],
+      hard: [
+        {
+          category: "BUSINESS EMAIL COMPROMISE · EXECUTIVE FRAUD",
+          title: "The CEO's urgent request",
+          scenario: "Your manager emails from their usual address asking you to buy gift cards for a client event. They're in a meeting, need the codes in 20 minutes, and say not to call.",
+          answers: ["Buy them and send the codes; the email address is correct.", "Verify the request with your manager or another authorized person using a separate, known channel; follow payment policy.", "Forward the email to a coworker and ask if it sounds normal."],
+          correct: 1,
+          explanation: "Urgency, secrecy, and unusual payment methods are strong business-email-compromise signals. Email accounts can be spoofed or taken over. Verify out-of-band and follow approval rules."
+        },
+        {
+          category: "SIM SWAP · ACCOUNT RECOVERY",
+          title: "Your phone suddenly has no service",
+          scenario: "Your phone loses cellular service unexpectedly. A minute later, your bank emails that a password reset was requested. You rely on text messages for verification.",
+          answers: ["Wait a few hours; reception often comes back.", "Call your carrier using its official number from another phone and contact your bank through its official app or number immediately.", "Reply to the bank email with your account details so they can investigate."],
+          correct: 1,
+          explanation: "A sudden loss of service paired with account recovery activity can indicate a SIM swap. Contact your carrier and bank through known channels immediately, and secure affected accounts."
+        },
+        {
+          category: "OAUTH CONSENT PHISHING · TOKEN THEFT",
+          title: "The document viewer wants your mailbox",
+          scenario: "A shared document opens an official-looking authorization screen. The app is unfamiliar and its requested permissions include reading and sending all your email.",
+          answers: ["Approve it; the permission screen is hosted by a trusted login provider.", "Approve it, then change your password after viewing the file.", "Deny access, close the document, and verify the sender and app through a separate trusted channel."],
+          correct: 2,
+          explanation: "A legitimate authorization page can still grant a malicious app broad access. Review the app name and permissions; never approve access you don't expect. Revoke suspicious grants through account security settings."
+        },
+        {
+          category: "DEEPFAKE VOICE · AUTHENTICATION BYPASS",
+          title: "It sounds exactly like your boss",
+          scenario: "You get a voice message that sounds like your director asking for an urgent confidential transfer. They mention a real project and say their phone is about to die.",
+          answers: ["Make the transfer because the voice and project details match.", "Call back on their known number or verify with an agreed code phrase and follow the normal approval process.", "Send a small test transfer first."],
+          correct: 1,
+          explanation: "AI voice cloning and leaked context can make impersonations convincing. Voice and insider details aren't proof. Use a pre-agreed verification method and standard payment controls."
+        },
+        {
+          category: "SESSION HIJACKING · MFA BYPASS",
+          title: "A login approval you never saw",
+          scenario: "A coworker reports that a document you shared asked them to re-authenticate. Your account's security page shows a new session from a location you don't recognize, but no new MFA prompt.",
+          answers: ["Assume it's a location-data error and keep working.", "Sign out every session, revoke unfamiliar connected apps, change your password from a trusted device, and report the incident.", "Ask the coworker to forward the document to a personal email so you can inspect it."],
+          correct: 1,
+          explanation: "Stolen session tokens can let attackers bypass password and MFA prompts. Revoke sessions and app access, rotate credentials from a trusted device, and alert your security team. Don't spread the suspicious file."
+        }
+      ]
+    };
+
+    const modeNames = { easy: "Easy", medium: "Medium", hard: "Hard" };
+    const screens = [...document.querySelectorAll(".screen")];
+    const progressTrack = document.querySelector(".progress-track");
+    let activeMode = "easy";
+    let questionIndex = 0;
+    let score = 0;
+    let answered = false;
+    let soundEnabled = true;
+    let audioContext;
+
+    function showScreen(id) {
+      screens.forEach(screen => {
+        const active = screen.id === id;
+        screen.classList.toggle("active", active);
+        screen.setAttribute("aria-hidden", String(!active));
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getBestScores() {
+      return JSON.parse(localStorage.getItem("darkwebEscapeBestScores") || "{}");
+    }
+
+    function renderScores() {
+      const scores = getBestScores();
+      document.getElementById("scoreRows").innerHTML = ["easy", "medium", "hard"].map(mode =>
+        `<tr><td>${modeNames[mode]} Mode</td><td class="score-value">${Number.isInteger(scores[mode]) ? `${scores[mode]} / 5` : "—"}</td></tr>`
+      ).join("");
+    }
+
+    function startGame(mode) {
+      activeMode = mode;
+      questionIndex = 0;
+      score = 0;
+      document.getElementById("modeLabel").textContent = `${modeNames[mode]} MODE`;
+      renderQuestion();
+      showScreen("gameScreen");
+    }
+
+    function renderQuestion() {
+      const question = questions[activeMode][questionIndex];
+      answered = false;
+      document.getElementById("questionCounter").textContent = `QUESTION ${questionIndex + 1} / 5`;
+      document.getElementById("scoreValue").textContent = score;
+      document.getElementById("questionCategory").textContent = question.category;
+      document.getElementById("questionTitle").textContent = question.title;
+      document.getElementById("scenarioText").textContent = question.scenario;
+      document.getElementById("progressFill").style.width = `${(questionIndex / 5) * 100}%`;
+      progressTrack.setAttribute("aria-valuenow", questionIndex);
+      document.getElementById("feedback").classList.remove("show");
+      document.getElementById("answerList").innerHTML = question.answers.map((answer, index) =>
+        `<button class="btn answer-btn" data-answer="${index}"><span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${answer}</span></button>`
+      ).join("");
+    }
+
+    function playTone(notes, type) {
+      if (!soundEnabled) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioContext ||= new AudioContextClass();
+      if (audioContext.state === "suspended") audioContext.resume();
+      const now = audioContext.currentTime;
+      notes.forEach(([frequency, start, duration]) => {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now + start);
+        gain.gain.setValueAtTime(.0001, now + start);
+        gain.gain.exponentialRampToValueAtTime(.12, now + start + .015);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + start + duration);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now + start);
+        oscillator.stop(now + start + duration + .02);
+      });
+    }
+
+    function answerQuestion(selected) {
+      if (answered) return;
+      answered = true;
+      const question = questions[activeMode][questionIndex];
+      const isCorrect = selected === question.correct;
+      if (isCorrect) score += 1;
+      document.getElementById("scoreValue").textContent = score;
+      document.querySelectorAll(".answer-btn").forEach((button, index) => {
+        button.disabled = true;
+        if (index === question.correct) button.classList.add("correct");
+        else if (index === selected) button.classList.add("wrong");
+      });
+      playTone(isCorrect ? [[660, 0, .13], [880, .12, .2]] : [[220, 0, .18], [165, .16, .25]], isCorrect ? "sine" : "triangle");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackTitle.textContent = isCorrect ? "✓ Correct — good instincts" : "✕ Not quite — learn the signal";
+      feedbackTitle.classList.toggle("incorrect", !isCorrect);
+      document.getElementById("explanation").textContent = question.explanation;
+      document.getElementById("nextButton").textContent = questionIndex === 4 ? "See your results →" : "Next question →";
+      document.getElementById("feedback").classList.add("show");
+      document.getElementById("progressFill").style.width = `${((questionIndex + 1) / 5) * 100}%`;
+      progressTrack.setAttribute("aria-valuenow", questionIndex + 1);
+      document.getElementById("nextButton").focus();
+    }
+
+    function finishGame() {
+      const bestScores = getBestScores();
+      const previousBest = Number.isInteger(bestScores[activeMode]) ? bestScores[activeMode] : -1;
+      const newBest = score > previousBest;
+      if (newBest) {
+        bestScores[activeMode] = score;
+        localStorage.setItem("darkwebEscapeBestScores", JSON.stringify(bestScores));
+      }
+      document.getElementById("finalScore").textContent = `${score} / 5`;
+      document.getElementById("resultMark").textContent = score >= 4 ? "✓" : "⌁";
+      document.getElementById("resultTitle").textContent = score === 5 ? "Flawless escape" : score >= 3 ? "You made it out" : "The room got you";
+      document.getElementById("resultCopy").textContent = `${newBest ? "New personal best! " : ""}${score >= 4 ? "You spotted the signals and protected your data." : "Review the explanations, sharpen your instincts, and try again."}`;
+      const actions = [
+        `<button class="btn btn-primary" id="replayButton">↻ Play Again</button>`,
+        activeMode === "easy" ? `<button class="btn btn-yellow" data-start-mode="medium">Continue to Medium Mode →</button>` : "",
+        activeMode === "medium" ? `<button class="btn btn-yellow" data-start-mode="hard">Continue to Hard Mode →</button>` : "",
+        activeMode === "hard" ? `<p class="panel-copy" style="text-align:center;margin:8px 0">All 15 scenarios complete. You're a sharper defender now.</p>` : "",
+        `<button class="btn" data-screen="homeScreen">⌂ Home</button>`
+      ];
+      document.getElementById("resultActions").innerHTML = actions.join("");
+      showScreen("resultScreen");
+    }
+
+    function createBinaryRain() {
+      const container = document.getElementById("binaryRain");
+      const columns = Math.max(12, Math.ceil(window.innerWidth / 42));
+      container.replaceChildren();
+      for (let i = 0; i < columns; i += 1) {
+        const column = document.createElement("span");
+        column.className = "binary-column";
+        column.style.left = `${(i / columns) * 100}%`;
+        column.style.animationDuration = `${12 + Math.random() * 18}s`;
+        column.style.animationDelay = `${-Math.random() * 22}s`;
+        column.textContent = Array.from({ length: 28 }, () => Math.random() > .5 ? "1" : "0").join("\n");
+        container.append(column);
+      }
+    }
+
+    document.getElementById("playButton").addEventListener("click", () => showScreen("modeScreen"));
+    document.getElementById("howPlayButton").addEventListener("click", () => showScreen("modeScreen"));
+    document.getElementById("brandHome").addEventListener("click", event => { event.preventDefault(); showScreen("homeScreen"); });
+    document.querySelectorAll("[data-screen]").forEach(button => button.addEventListener("click", () => {
+      if (button.dataset.screen === "scoresScreen") renderScores();
+      showScreen(button.dataset.screen);
+    }));
+    document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => startGame(button.dataset.mode)));
+    document.getElementById("answerList").addEventListener("click", event => {
+      const button = event.target.closest("[data-answer]");
+      if (button) answerQuestion(Number(button.dataset.answer));
+    });
+    document.getElementById("nextButton").addEventListener("click", () => {
+      if (questionIndex === 4) finishGame();
+      else { questionIndex += 1; renderQuestion(); }
+    });
+    document.getElementById("resultActions").addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.id === "replayButton") startGame(activeMode);
+      else if (button.dataset.startMode) startGame(button.dataset.startMode);
+      else if (button.dataset.screen) showScreen(button.dataset.screen);
+    });
+    document.getElementById("soundToggle").addEventListener("click", event => {
+      soundEnabled = !soundEnabled;
+      event.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
+      document.getElementById("soundIcon").textContent = soundEnabled ? "♫" : "♪";
+      event.currentTarget.lastChild.textContent = soundEnabled ? " Sound: ON" : " Sound: OFF";
+      if (soundEnabled) playTone([[660, 0, .12], [880, .12, .16]], "sine");
+    });
+    window.addEventListener("resize", createBinaryRain);
+    createBinaryRain();
+    screens.forEach(screen => screen.setAttribute("aria-hidden", String(!screen.classList.contains("active"))));
+  </script>
+</body>
+</html>
